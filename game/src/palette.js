@@ -1,3 +1,4 @@
+// Palette contains the game colors and shared canvas drawing primitives.
 export const C = {
   ink: '#102b2a', deep: '#0a2028', teal: '#167d79', water: '#39bdb3',
   foam: '#b9f4d4', green: '#28734c', leaf: '#4c985d', lime: '#a6c967',

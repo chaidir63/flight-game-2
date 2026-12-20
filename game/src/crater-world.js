@@ -1,3 +1,4 @@
+// Crater world art draws the lake, terrace terrain, sky, and route rings.
 import { C, ellipse, line, text } from './palette.js';
 
 const FRAME_WIDTH = 1280;
@@ -210,9 +211,7 @@ export function drawSky(ctx, phase = 0) {
   drawSun(ctx, phase);
   drawCloudBank(ctx, phase);
   drawDistantMountains(ctx);
-  drawTerraces(ctx, phase);
-  drawCraterLake(ctx, phase);
-  drawTown(ctx);
+  // Terrain is composed by scene-render.js so each flight phase gets its own camera.
 }
 
 export function drawTargetRing(ctx, x, y, scale = 1, label = 'RING TARGET · 420 m') {

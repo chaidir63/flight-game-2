@@ -10,4 +10,4 @@ Six contracts rotate by seed: irrigate, douse ember field, fill the town cistern
 
 ## Shot scenes
 
-Append `?shot=cover&seed=1`, `?shot=scoop&seed=1`, `?shot=drop&seed=1`, or `?shot=board&seed=1`. These set deterministic live game states: loaded ring approach, lake scoop, terrace drop, and season/refit board with a parked aircraft and landing grade.
+Append `?shot=cover&seed=1`, `?shot=scoop&seed=1`, `?shot=drop&seed=1`, or `?shot=board&seed=1`. These set deterministic animated game states: loaded terrace-gate approach, low lake scoop with spray and filling ballast, light terrace drop with a water curtain, and the season/refit ledger with watered plots and landing grade. The board shows the full 12 × 6 × 5 × 4 = 1,440 flight season.

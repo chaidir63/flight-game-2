@@ -1,3 +1,4 @@
+// Season board presents the 1,440-flight ledger, aircraft refit, and landing grade.
 import { C, ellipse, line, panel, text } from './palette.js';
 import { drawBallastwing } from './aircraft-art.js';
 
@@ -30,20 +31,24 @@ function drawBoardBackground(ctx) {
 }
 
 function drawBoardHeader(ctx) {
-  text(ctx, 'BALLASTWING · SEASON 01', 108, 87, 28, C.cream);
-  text(ctx, 'SCOOP HEAVY, DROP LIGHT', 108, 124, 18, '#eac766');
+  text(ctx, 'BALLASTWING: SCOOP HEAVY, DROP LIGHT — 1,440 TERRACE FLIGHTS', 108, 87, 25, C.cream);
+  text(ctx, 'SEASON 01 · CRATER LAKE IRRIGATION', 108, 124, 18, '#eac766');
   text(ctx, '12 terraces × 6 winds × 5 load plans × 4 aircraft = 1,440 FLIGHTS', 108, 175, 23, '#f5df9a');
   line(ctx, 108, 199, 1170, 199, 'rgba(220, 226, 177, 0.4)', 1);
 }
 
 function drawTerraceCell(ctx, index, x, y, watered) {
   const active = index < watered;
-  const fill = active ? '#e5c65f' : '#275e4b';
-  const stroke = active ? '#fff0a1' : '#659776';
-  ellipse(ctx, x, y, 35, 29, fill, stroke, 2);
-  text(ctx, String(index + 1).padStart(2, '0'), x, y, 17, active ? '#203a32' : '#e1efcc', 700, 'center');
+  const fill = active ? '#8dbc60' : '#285f4c';
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.06);
+  ctx.fillStyle = fill; ctx.strokeStyle = active ? '#f4df82' : '#6d9e76'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-56, -19); ctx.lineTo(55, -23); ctx.lineTo(49, 21); ctx.lineTo(-52, 23); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (let row = 0; row < 4; row += 1) line(ctx, -46, -13 + row * 9, 45, -16 + row * 9, active ? '#d8c76e' : '#397352', 2);
+  if (active) { ctx.fillStyle = 'rgba(63,193,175,.65)'; ctx.fillRect(-54, 14, 105, 7); }
+  ctx.restore();
+  text(ctx, String(index + 1).padStart(2, '0'), x, y, 16, active ? '#fff2c0' : '#e1efcc', 700, 'center');
   const label = index === 11 ? 'FAR TERRACE' : 'PLOT ' + String(index + 1).padStart(2, '0');
-  text(ctx, label, x, y + 43, 14, '#c2d8bf', 700, 'center');
+  text(ctx, label, x, y + 40, 12, '#c2d8bf', 700, 'center');
 }
 
 function drawTerraceGrid(ctx, plane) {
@@ -78,7 +83,7 @@ function drawRefitPanel(ctx, plane) {
   text(ctx, 'faster light climb', 954, 481, 15, '#f0e8c7');
   text(ctx, 'FLOATS', 954, 513, 14, '#aee0c2');
   text(ctx, 'softer lake landing', 954, 538, 15, '#f0e8c7');
-  drawBallastwing(ctx, 1067, 577, 0.34, 0, { parked: true });
+  drawBallastwing(ctx, 1067, 577, 0.48, -4, { parked: true });
 }
 
 function drawLandingCard(ctx, plane) {

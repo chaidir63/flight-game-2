@@ -1,11 +1,10 @@
-import { H, W, ellipse, line, panel, text } from './palette.js';
-import { drawSky, drawTargetRing } from './crater-world.js';
-import { drawBallastwing } from './aircraft-art.js';
-import { drawAttitude, drawHudNumerals, drawLitGauges } from './instruments.js';
+import { H, W, panel, text } from './palette.js';
+import { drawFlightHud } from './instruments.js';
+import { drawFlightWorld } from './scene-render.js';
 import { aircraft, drawSeasonBoard, gradedLanding, loadPlans } from './season-board.js';
-import { terraceContracts } from './missions.js';
+import { cleanTurnBonus, terraceContracts } from './missions.js';
 import { windAt } from './weather-wind.js';
-import { applyControls, liftWeightModel } from './flight-physics.js';
+import { applyControls, liftWeightModel, smoothChaseCamera } from './flight-physics.js';
 import { dropWater, scoopWater, tankCapacityKg } from './ballast-tank.js';
 import { createAudioEngine } from './audio-engine.js';
 
@@ -32,6 +31,8 @@ const plane = {
   landingGrade: 'READY TO LAND',
   prop: 0,
   phase: 0,
+  camera: { x: 0, y: 0, roll: 0 },
+  score: 0,
   wind: windAt(0, seed),
 };
 
@@ -61,6 +62,11 @@ function say(message) {
 
 function resetShot(name) {
   plane.phase = 0;
+  plane.camera = { x: 0, y: 0, roll: 0 };
+  plane.gateTurnScored = false;
+  plane.crashed = false;
+  plane.hardScoop = false;
+  plane.landingImpact = 0;
   plane.landed = false;
   plane.landingGrade = 'READY TO LAND';
   plane.fuel = 84;
@@ -85,21 +91,21 @@ function resetShot(name) {
     plane.watered = 7;
   }
   if (name === 'scoop') {
-    plane.tank.kg = 255;
+    plane.tank.kg = 338;
     plane.speed = 63;
     plane.altitude = 105;
     plane.bank = 2;
     plane.heading = 128;
   }
   if (name === 'drop') {
-    plane.tank.kg = 480;
+    plane.tank.kg = 92;
     plane.speed = 99;
-    plane.altitude = 680;
+    plane.altitude = 240;
     plane.bank = 8;
     plane.heading = 82;
     plane.watered = 8;
     plane.drops = 1;
-    mission = terraceContracts[1];
+    mission = terraceContracts[3];
   }
   if (name === 'board') {
     plane.tank.kg = 290;
@@ -194,8 +200,8 @@ function updateMouseControls() {
   const bounds = canvas.getBoundingClientRect();
   const x = (mouse.x / bounds.width) * W;
   const y = (mouse.y / bounds.height) * H;
-  plane.bank += (x - W / 2) * 0.0009;
-  plane.pitch = (H / 2 - y) * 0.003;
+  plane.bank = Math.max(-48, Math.min(48, (x - W / 2) * 0.075));
+  plane.pitch = Math.max(-1, Math.min(1, (H / 2 - y) * 0.003));
 }
 
 function updateFlight(dt) {
@@ -207,48 +213,84 @@ function updateFlight(dt) {
     updateMouseControls();
   }
   plane.wind = windAt(frame / 60, seed);
+  const previousHeading = plane.heading;
   const physics = liftWeightModel(plane, { pitch: plane.pitch, throttle: plane.throttle }, plane.wind, dt);
   plane.prop += dt * (10 + plane.throttle * 20);
   updateScooping(dt);
+  scoreTerraceGateTurn(previousHeading);
   updateLanding(physics);
   updateStall(physics, dt);
+  plane.camera = smoothChaseCamera(plane, dt);
   audio.update(plane);
 }
 
 function updateScooping(dt) {
+  const beforeLoad = plane.tank.kg;
   if (plane.altitude < 145 && plane.scooping) {
     const amount = scoopWater(plane.tank, dt, plane.speed);
     if (amount > 0) {
       plane.altitude -= amount * 0.0006;
       plane.speed -= amount * 0.0015;
+      if (amount > 1 && plane.speed > 78) {
+        plane.hardScoop = true;
+        plane.hull = Math.max(0, plane.hull - amount * 0.012);
+        plane.stress = Math.min(1.2, plane.stress + amount * 0.0008);
+      }
     }
   }
+  if (plane.tank.kg > beforeLoad + 20 && plane.hardScoop) plane.crashState = 'hard-scoop';
   if (plane.altitude > 220) {
     plane.scooping = false;
   }
 }
 
 function updateLanding(physics) {
-  if (plane.altitude > 0) {
+  if (plane.landed || plane.crashed || plane.altitude > 0) {
     return;
   }
   plane.altitude = 0;
   const sink = Math.max(0.1, (physics.weight - physics.lift) * 2);
   plane.landingGrade = gradedLanding(plane, plane.bank * 0.5, sink);
+  plane.landingImpact = Math.max(0, Math.min(1, (sink - 0.7) / 2));
   if (plane.speed < 83 && plane.speed > 47) {
     plane.landed = true;
+    plane.rollout = 1;
+    if (sink > 1.4) {
+      plane.crashState = 'hard-landing';
+      plane.hull = Math.max(0, plane.hull - 8);
+      plane.floatBent = true;
+    }
     plane.speed *= 0.985;
     plane.watered = Math.max(plane.watered, Math.min(12, plane.drops + 1));
     return;
   }
   plane.hull = Math.max(0, plane.hull - 16);
   plane.crashed = true;
+  plane.crashState = 'impact';
+  plane.floatBent = true;
+  plane.hullFlashUntil = performance.now() + 900;
   plane.speed = 0;
   audio.splash();
   say('HARD LAKE IMPACT · HULL DAMAGE');
 }
 
+function scoreTerraceGateTurn(previousHeading) {
+  const crossedGate = (previousHeading < 318 && plane.heading >= 318) || (previousHeading > 318 && plane.heading <= 318);
+  if (!crossedGate) return;
+  const award = cleanTurnBonus(plane.bank, plane.tank.kg);
+  if (award > 0) {
+    plane.score = (plane.score || 0) + award;
+    plane.turnToast = 'CLEAN TURN +' + award;
+    say('CLEAN TURN +' + award);
+  } else if (Math.abs(plane.bank) > 30 && plane.tank.kg > 260) {
+    plane.hull = Math.max(0, plane.hull - 2);
+    plane.stress = Math.min(1.2, plane.stress + 0.08);
+    plane.turnToast = 'HEAVY OVERBANK · HULL / STRESS';
+  }
+}
+
 function updateStall(physics, dt) {
+  plane.stalled = physics.stall;
   if (plane.crashed && keys.has('Enter')) {
     plane.crashed = false;
     plane.altitude = 220;
@@ -273,102 +315,9 @@ function updateShotPose() {
   }
   if (shot === 'drop') {
     plane.phase += 0.01;
-    plane.altitude = 680 + plane.phase * 13;
+    plane.altitude = 240 + plane.phase * 4;
     plane.tank.kg = Math.max(0, plane.tank.kg - 0.08);
   }
-}
-
-function drawDropCurtain() {
-  const startX = 608;
-  const startY = 356;
-  const endX = 656;
-  const endY = 469;
-  const wave = Math.sin(frame * 0.08) * 8;
-  const gradient = ctx.createLinearGradient(startX, startY, endX, endY);
-  gradient.addColorStop(0, 'rgba(241, 255, 231, 0.92)');
-  gradient.addColorStop(0.48, 'rgba(189, 246, 230, 0.82)');
-  gradient.addColorStop(1, 'rgba(79, 202, 188, 0.3)');
-  ctx.save();
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.moveTo(startX - 14, startY);
-  ctx.lineTo(startX + 18, startY);
-  ctx.bezierCurveTo(startX + 42, 398, endX + 28, 442, endX + wave, endY);
-  ctx.lineTo(endX - 154 + wave, endY + 12);
-  ctx.bezierCurveTo(endX - 86, 446, startX - 78, 401, startX - 14, startY);
-  ctx.closePath();
-  ctx.fill();
-  for (let index = 0; index < 27; index += 1) {
-    const x = endX - 145 + index * 11;
-    const y = endY + Math.sin(index * 0.7 + frame * 0.1) * 8;
-    ellipse(ctx, x, y, 6, 12, index % 3 ? '#d8f7e6' : '#fff4d1');
-  }
-  ctx.restore();
-}
-
-function drawScoopSpray() {
-  const phase = frame * 0.1;
-  ctx.save();
-  ctx.globalAlpha = 0.85;
-  for (let index = 0; index < 42; index += 1) {
-    const x = 441 - index * 8;
-    const y = 539 + Math.sin(index * 0.62 + phase) * 19 + index * 0.35;
-    const radius = 5 + index % 7;
-    ellipse(ctx, x, y, radius * 1.65, radius * 0.72, index % 4 === 0 ? '#fff5d9' : '#c5f5e8');
-  }
-  ctx.restore();
-}
-
-function drawStrip() {
-  ctx.save();
-  ctx.translate(754, 540);
-  ctx.rotate(-0.08);
-  ctx.fillStyle = '#d5c292';
-  ctx.beginPath();
-  ctx.moveTo(-156, -12);
-  ctx.lineTo(155, -12);
-  ctx.lineTo(171, 12);
-  ctx.lineTo(-165, 12);
-  ctx.closePath();
-  ctx.fill();
-  line(ctx, -140, 0, 144, 0, '#fff1c4', 3);
-  for (let index = -120; index < 130; index += 35) {
-    line(ctx, index, -8, index + 12, 8, '#47584b', 2);
-  }
-  ctx.restore();
-}
-
-function drawAircraftForShot() {
-  if (shot === 'scoop') {
-    drawBallastwing(ctx, 610, 438, 1.58, -2, { spray: true, prop: plane.phase * 8 });
-    return;
-  }
-  if (shot === 'drop') {
-    drawBallastwing(ctx, 552, 345, 1.48, 7, { prop: plane.phase * 8, nosePitch: -5 });
-    return;
-  }
-  if (shot === 'board') {
-    return;
-  }
-  drawBallastwing(ctx, 545, 411, 1.62, -10, { prop: plane.prop });
-}
-
-function drawSceneBase() {
-  ctx.clearRect(0, 0, W, H);
-  drawSky(ctx, frame / 60);
-  drawStrip();
-}
-
-function drawTargetForShot() {
-  if (shot === 'scoop') {
-    drawTargetRing(ctx, 838, 385, 1.02, 'RING TARGET · 280 m');
-    return;
-  }
-  if (shot === 'drop') {
-    drawTargetRing(ctx, 842, 348, 1.02, 'DROP LINE · 340 m');
-    return;
-  }
-  drawTargetRing(ctx, 842, 370, 1.02, 'RING TARGET · 420 m');
 }
 
 function drawCrashBanner() {
@@ -391,23 +340,9 @@ function drawToast() {
   text(ctx, toast, 640, 633, 15, '#f7e5a6', 700, 'center');
 }
 
-function drawFlightHud() {
-  drawAttitude(ctx, plane);
-  drawHudNumerals(ctx, plane, plane.wind, mission, shot);
-  drawLitGauges(ctx, plane);
-}
-
 function drawFlightScene() {
-  drawSceneBase();
-  drawTargetForShot();
-  if (shot === 'drop') {
-    drawDropCurtain();
-  }
-  if (shot === 'scoop') {
-    drawScoopSpray();
-  }
-  drawAircraftForShot();
-  drawFlightHud();
+  drawFlightWorld(ctx, frame, plane, shot || 'flight', plane.camera);
+  drawFlightHud(ctx, plane, plane.wind, mission, shot);
   if (plane.crashed) {
     drawCrashBanner();
   } else if (!running) {
@@ -432,6 +367,7 @@ function animationFrame(now) {
   const dt = Math.min(0.04, (now - lastFrameTime) / 1000);
   lastFrameTime = now;
   frame += 1;
+  plane.phase = frame;
   if (shot) {
     updateShotPose();
   } else {

@@ -1,4 +1,6 @@
+// Flight physics models ballast weight, lift, throttle response, heading, stall, and damage.
 import { ballastRatio, tankMassKg } from './ballast-tank.js';
+import { heavyTurnPenalty } from './missions.js';
 
 const MINIMUM_SPEED = 48;
 const MAXIMUM_ALTITUDE = 1700;
@@ -40,7 +42,9 @@ function updateHeading(plane, wind, dt) {
 }
 
 function updateStress(plane, load, dt) {
-  const turnStress = Math.abs(plane.bank) * 0.0015;
+  const heavyPenalty = heavyTurnPenalty(plane.bank, load, dt);
+  const turnStress = Math.abs(plane.bank) * 0.0015 + heavyPenalty;
+  plane.hull = Math.max(0, plane.hull - heavyPenalty * 0.035);
   const speedStress = Math.max(0, plane.speed - 100) * 0.001;
   const loadRelief = load / 500 * 0.06;
   plane.stress = Math.max(0, plane.stress + (turnStress + speedStress - loadRelief) * dt);
@@ -98,11 +102,47 @@ function updateThrottle(plane, keys, dt) {
   plane.throttle = Math.max(0.16, Math.min(1, plane.throttle + (increase - decrease) * dt * 0.52));
 }
 
+export function speedResponsiveControls(plane, input) {
+  const speedRatio = Math.max(0, Math.min(1, (plane.speed - 42) / 78));
+  const authority = 0.42 + speedRatio * 0.58;
+  const stallSoftening = plane.stalled ? 0.58 : 1;
+  return { pitch: input.pitch * authority * stallSoftening, roll: input.roll * authority * stallSoftening, authority };
+}
+
 export function applyControls(plane, keys, dt) {
-  const pitch = readPitch(keys);
-  const roll = readRoll(keys);
+  const rawPitch = readPitch(keys);
+  const rawRoll = readRoll(keys);
+  const controls = speedResponsiveControls(plane, { pitch: rawPitch, roll: rawRoll });
+  const pitch = controls.pitch;
+  const roll = controls.roll;
   updateBank(plane, roll, dt);
   plane.pitch = pitch;
   updateThrottle(plane, keys, dt);
   return { pitch, roll };
+}
+
+
+export function stallBuffetShake(plane, time) {
+  if (!plane.stalled) return { x: 0, y: 0, roll: 0 };
+  const intensity = Math.max(0.25, Math.min(1, (MINIMUM_SPEED + ballastRatio(plane.tank) * 24 - plane.speed) / 24));
+  return {
+    x: Math.sin(time * 0.083) * 4.5 * intensity,
+    y: Math.sin(time * 0.127 + 1.4) * 3.2 * intensity,
+    roll: Math.sin(time * 0.071) * 0.009 * intensity,
+  };
+}
+
+export function smoothChaseCamera(state, dt) {
+  const camera = state.camera || (state.camera = { x: 0, y: 0, roll: 0 });
+  const speed = Math.max(0, Math.min(1.3, state.speed / 100));
+  const lookX = Math.sin((state.heading || 0) * Math.PI / 180) * (18 + speed * 30);
+  const lookY = -Math.cos((state.heading || 0) * Math.PI / 180) * (8 + speed * 15);
+  const shake = stallBuffetShake(state, state.phase || 0);
+  const targetX = -lookX + (state.bank || 0) * 0.22 + shake.x;
+  const targetY = lookY + Math.max(0, 700 - (state.altitude || 0)) * 0.025 + shake.y;
+  const blend = 1 - Math.exp(-Math.max(0, dt) * 3.2);
+  camera.x += (targetX - camera.x) * blend;
+  camera.y += (targetY - camera.y) * blend;
+  camera.roll += (-((state.bank || 0) * 0.0009 + shake.roll) - camera.roll) * blend;
+  return camera;
 }

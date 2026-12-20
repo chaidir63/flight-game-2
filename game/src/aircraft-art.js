@@ -1,3 +1,4 @@
+// Aircraft art builds the BW-12 floatplane, cockpit, rigging, propeller, and spray.
 import { C, ellipse, line, text } from './palette.js';
 
 const AIRFRAME = {
@@ -124,7 +125,9 @@ function drawFuselage(ctx) {
   ctx.lineTo(-93, 19);
   ctx.quadraticCurveTo(-125, 17, -137, 10);
   ctx.closePath();
-  ctx.fillStyle = AIRFRAME.fuselage;
+  const skin = ctx.createLinearGradient(0, -10, 0, 21);
+  skin.addColorStop(0, '#e09a5e'); skin.addColorStop(0.48, AIRFRAME.fuselage); skin.addColorStop(1, '#79483a');
+  ctx.fillStyle = skin;
   ctx.fill();
   ctx.strokeStyle = AIRFRAME.outline;
   ctx.lineWidth = 2;
@@ -137,6 +140,10 @@ function drawFuselage(ctx) {
   ctx.closePath();
   ctx.fillStyle = AIRFRAME.fuselageLight;
   ctx.fill();
+  line(ctx, -91, 13, 93, 13, 'rgba(72,48,39,.58)', 1.5);
+  line(ctx, -83, 3, -83, 16, 'rgba(245,216,157,.72)', 1);
+  line(ctx, 82, 0, 82, 15, 'rgba(245,216,157,.72)', 1);
+  for (let x = -65; x <= 65; x += 22) ellipse(ctx, x, 17, 1.6, 1.6, '#f0d99b');
 }
 
 function drawCockpit(ctx) {
@@ -170,7 +177,8 @@ function drawPropeller(ctx, x, y, scale, rotation) {
   ctx.translate(x, y);
   ctx.rotate(rotation);
   ctx.globalAlpha = 0.74;
-  ellipse(ctx, 0, 0, 4, 30 * scale, '#f5f0d7');
+  ellipse(ctx, 0, 0, 12 * scale, 34 * scale, 'rgba(239,247,220,.14)', 'rgba(255,250,223,.52)', 1.5);
+  ellipse(ctx, 0, 0, 4, 30 * scale, 'rgba(245,240,215,.82)');
   ellipse(ctx, 0, 0, 3, 26 * scale, 'rgba(255, 255, 255, 0.5)');
   ctx.restore();
   ellipse(ctx, x, y, 6, 6, '#e8c76f', '#614d38', 2);
@@ -179,15 +187,16 @@ function drawPropeller(ctx, x, y, scale, rotation) {
 function drawSpray(ctx, x, y, scale, phase, broad = false) {
   ctx.save();
   ctx.globalAlpha = 0.86;
-  const count = broad ? 40 : 27;
+  const count = broad ? 24 : 27;
   for (let index = 0; index < count; index += 1) {
-    const spread = broad ? 11 : 7;
-    const dx = x - 80 * scale - index * spread * scale;
+    const spread = broad ? 5 : 7;
+    const dx = x - 104 * scale - index * spread * scale;
     const plume = Math.sin(index * 0.7 + phase) * 13 * scale;
-    const dy = y + (44 + plume + index * 0.32) * scale;
+    const dy = y + (53 + plume + index * 0.32) * scale;
     const radius = (5 + index % 6) * scale;
     ellipse(ctx, dx, dy, radius * 1.7, radius * 0.6, index % 4 === 0 ? '#fff4d7' : '#bcefe3');
   }
+  line(ctx, x - 87 * scale, y + 53 * scale, x - 205 * scale, y + 65 * scale, 'rgba(225,255,242,.74)', 4 * scale);
   for (let index = 0; index < 8; index += 1) {
     const dx = x - 40 * scale - index * 15 * scale;
     const dy = y + (30 + Math.sin(phase + index) * 8) * scale;

@@ -1,3 +1,4 @@
+// Audio engine creates the prop, wind, and splash sounds with WebAudio.
 export function createAudioEngine() {
   let audioContext = null;
   let engineOscillator = null;

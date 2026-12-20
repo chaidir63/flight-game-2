@@ -1,3 +1,4 @@
+// Missions define terrace contracts and score water drops against wind.
 export const terraceContracts = [
   {
     id: 'irrigate',
@@ -56,4 +57,25 @@ export function missionGoals(mission, plane) {
 export function scoreDrop(mission, kilograms, wind) {
   const windPenalty = Math.max(0, wind.kts - 8) * 0.8;
   return Math.round(kilograms / 10 + mission.dropBonus - windPenalty);
+}
+
+
+// A deliberate, moderate bank through the loaded terrace gate rewards trim.
+export function scoreGateTurn(bank, loadKg) {
+  const bankMagnitude = Math.abs(bank);
+  const loadFactor = Math.max(0, Math.min(1, loadKg / 410));
+  if (bankMagnitude >= 9 && bankMagnitude <= 26 && loadKg >= 180) {
+    return Math.round(12 * loadFactor);
+  }
+  return 0;
+}
+
+export function heavyTurnPenalty(bank, loadKg, dt = 1 / 60) {
+  const excessBank = Math.max(0, Math.abs(bank) - 30);
+  const loadFactor = Math.max(0, Math.min(1.4, loadKg / 300));
+  return excessBank * loadFactor * dt * 0.055;
+}
+
+export function cleanTurnBonus(bank, loadKg) {
+  return scoreGateTurn(bank, loadKg);
 }

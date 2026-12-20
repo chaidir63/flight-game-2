@@ -1,3 +1,4 @@
+// Weather wind provides seeded crosswinds and their visual direction ribbon.
 export const windDeck = [
   { name: 'LAGOON BREEZE', dir: 35, kts: 5 },
   { name: 'RIDGE CROSS', dir: 82, kts: 11 },

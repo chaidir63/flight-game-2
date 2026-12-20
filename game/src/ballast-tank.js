@@ -1,3 +1,4 @@
+// Ballast tank helpers handle scoop rate, load mass, and water drops.
 export const tankCapacityKg = 500;
 
 export function tankMassKg(tank) {
