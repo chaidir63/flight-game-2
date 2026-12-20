@@ -1,0 +1,84 @@
+{
+  "tool": "judge_direct.py",
+  "competition": "best-flight-game-20261220-1200",
+  "title": "Make the best flight game",
+  "method": "judges",
+  "judge_model": "superbot",
+  "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "generated_at": "2026-12-20T16:45:16.623393+00:00",
+  "entry": "/home/hatch/workspace/makefun/entries/flight-game-2",
+  "criteria": [
+    {
+      "index": 1,
+      "criterion": "A complete flight game, shown in screenshots of the game itself: a cockpit or chase view over recognisable terrain, the aircraft in frame with instruments lit, a runway or a target ring ahead, and altitude, speed and heading on the HUD. An entry that is not a playable game loses to one that is.",
+      "score": 5,
+      "scale": "1-5",
+      "reasoning": "The screenshots show the playable game itself with a chase/side view over recognisable terraces, lake, mountains and village, the aircraft in frame, lit flight-deck gauges, a visible target ring, and HUD readouts for ALT, SPD and HDG. The source also supports a complete game loop with flight physics, controls, missions, audio, instruments and a season board.",
+      "status": "scored",
+      "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    },
+    {
+      "index": 2,
+      "criterion": "Fun and depth: flying that rewards throttle and turn discipline, missions with different goals, and fuel or damage that turns a sortie into decisions.",
+      "score": 4,
+      "scale": "1-5",
+      "reasoning": "The entry shows concrete depth: flight-physics includes throttle, drag/lift/weight, bank/heading, speed, altitude, and stress updates; ballast-tank scoop/drop changes tank mass; missions include distinct goals like “SCOOP LOW,” “DROP NOW,” and “HOLD LOAD FOR FAR TERRACE”; and the HUD/season board expose fuel, hull, wind, load, tank mass, landing grading, and refit tradeoffs. This strongly supports throttle/turn discipline and sortie decisions, though the brief does not show enough tuning detail to prove excellent feel.",
+      "status": "scored",
+      "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    },
+    {
+      "index": 3,
+      "criterion": "Feel and polish: controls that answer at every speed, a camera that never fights the pilot, and landings and crashes that read as what happened.",
+      "score": 3,
+      "scale": "1-5",
+      "reasoning": "The entry shows real control/physics hooks (`applyControls`, `readPitch`, `readRoll`, `updateThrottle`, speed-dependent lift/drag/weight, stress) and polished HUD/landing feedback (`LANDING: A - CENTERED / SOFT / ON SPEED`), with a consistent side-view presentation. However, there is no concrete evidence of crash feedback or camera behavior under flight, so the criterion is only adequately met.",
+      "status": "scored",
+      "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    },
+    {
+      "index": 4,
+      "criterion": "Look and originality: terrain and sky in one style, an aircraft that looks built, and instruments that look flown rather than drawn. An entry copying an existing commercial game's names, characters, art, music or levels loses to an original one.",
+      "score": 5,
+      "scale": "1-5",
+      "reasoning": "Screenshots show a cohesive flat-vector sky/terrain style (teal sky, layered green terraces, crater lake, mountains) and a multi-part floatplane with upper/lower wings, floats, struts, propeller, cockpit and BW-12 markings built from aircraft-art.js; instruments are live HUD gauges (ALT/SPD/HDG, wind, tank mass, load, fuel/hull) from instruments.js, and the Ballastwing / Scoop Heavy Drop Light / Season Board naming and art are original with no commercial-game copying.",
+      "status": "scored",
+      "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    },
+    {
+      "index": 5,
+      "criterion": "Structure: the outline shows the game's own source split into files with one clear job each, named for what they do.",
+      "score": 4,
+      "scale": "1-5",
+      "reasoning": "The game source is clearly modularized into purpose-named files such as flight-physics.js, ballast-tank.js, weather-wind.js, audio-engine.js, instruments.js, missions.js, and season-board.js, each with a coherent job. The structure is strong but not flawless: game-main.js mixes the animation loop, input attachment, and scene drawing, while palette.js also contains a generic clamp utility.",
+      "status": "scored",
+      "model": "sybil:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    }
+  ],
+  "summary": {
+    "scored": 5,
+    "of": 5,
+    "mean": 4.2,
+    "min": 3,
+    "max": 5
+  },
+  "fatal_defects": [],
+  "checks": [
+    {
+      "name": "entrypoint_present",
+      "pass": true,
+      "detail": "main.ts"
+    },
+    {
+      "name": "screenshots_present",
+      "pass": true,
+      "detail": "4 screenshot(s) (kit expects 3-4)"
+    },
+    {
+      "name": "transcripts_available",
+      "pass": true,
+      "detail": "4 recorded agent session(s) mention this entry (bundle source)"
+    }
+  ],
+  "note": null,
+  "elapsed_seconds": 37.7
+}
