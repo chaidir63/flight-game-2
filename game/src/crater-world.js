@@ -6,9 +6,9 @@ const FRAME_HEIGHT = 720;
 
 function skyGradient(ctx) {
   const gradient = ctx.createLinearGradient(0, 0, 0, 445);
-  gradient.addColorStop(0, '#57a9b4');
-  gradient.addColorStop(0.47, '#b5d3ad');
-  gradient.addColorStop(1, '#f5d28a');
+  gradient.addColorStop(0, '#247f91');
+  gradient.addColorStop(0.47, '#78b59a');
+  gradient.addColorStop(1, '#dfb962');
   return gradient;
 }
 
@@ -84,7 +84,7 @@ function traceTerrace(ctx, row, phase) {
 }
 
 function drawTerraceRows(ctx, phase) {
-  const colors = ['#81a95e', '#64934f', '#91ad61', '#4d8650', '#789e54', '#59894b'];
+  const colors = ['#70a84c', '#4f9147', '#83ad4d', '#3f8044', '#709848', '#4c8242'];
   for (let row = 0; row < colors.length; row += 1) {
     traceTerrace(ctx, row, phase);
     ctx.fillStyle = colors[row];

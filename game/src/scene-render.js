@@ -61,15 +61,16 @@ function drawCloudShadow(ctx, x, y, rx, ry, phase = 0) {
   ctx.save(); ctx.globalAlpha = 0.14; ellipse(ctx, x + Math.sin(phase * 0.006 + x) * 14, y + Math.cos(phase * 0.004 + y) * 4, rx, ry, '#102e3a'); ctx.restore();
 }
 
-function drawMotion(ctx, phase, speed, bank) {
+function drawMotion(ctx, phase, speed, bank, trailingLeft = false) {
   const strength = Math.max(0, (speed - 62) / 55);
   if (strength < 0.08) return;
   ctx.save();
   ctx.globalAlpha = Math.min(0.52, strength * 0.5);
   for (let i = 0; i < 13; i += 1) {
     const y = 206 + i * 28 + Math.sin(phase * 0.08 + i) * 7;
-    const x = 920 + (i % 4) * 78;
-    line(ctx, x, y, x + 26 + strength * 36, y + bank * 0.25, '#edfff0', 1 + strength * 2);
+    const x = trailingLeft ? 70 + (i % 4) * 66 : 920 + (i % 4) * 78;
+    const endX = x + (trailingLeft ? -26 - strength * 36 : 26 + strength * 36);
+    line(ctx, x, y, endX, y + bank * 0.25, '#edfff0', 1 + strength * 2);
   }
   ctx.restore();
 }
@@ -107,9 +108,12 @@ function drawWaterCurtain(ctx, phase) {
 
 function drawDropTarget(ctx, phase) {
   ctx.save(); ctx.translate(681 + Math.sin(phase * 0.12) * 10, 554); ctx.rotate(-0.07);
-  ctx.fillStyle = 'rgba(75,157,75,.38)'; ctx.fillRect(-132, -27, 264, 54);
-  ctx.fillStyle = 'rgba(134,192,82,.5)'; ctx.fillRect(-119, -19, 238, 38);
-  for (let i = 0; i < 11; i += 1) line(ctx, -112 + i * 22, -19, -106 + i * 22, 19, '#427f49', 3);
+  ctx.shadowColor = '#ffd447'; ctx.shadowBlur = 26;
+  ctx.fillStyle = 'rgba(244,190,48,.62)'; ctx.fillRect(-132, -29, 264, 58);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#fff0a0'; ctx.lineWidth = 5; ctx.strokeRect(-132, -29, 264, 58);
+  ctx.fillStyle = 'rgba(255,220,83,.58)'; ctx.fillRect(-119, -19, 238, 38);
+  for (let i = 0; i < 11; i += 1) line(ctx, -112 + i * 22, -19, -106 + i * 22, 19, 'rgba(142,103,26,.8)', 3);
   ctx.restore();
 }
 
@@ -122,12 +126,48 @@ function drawStrip(ctx, phase) {
   drawCloudShadow(ctx, 890, 532, 175, 16, phase);
 }
 
+function drawCoverGate(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = '#ffd24b'; ctx.shadowBlur = 34;
+  ctx.strokeStyle = '#ffd457'; ctx.lineWidth = 15;
+  ctx.beginPath(); ctx.ellipse(0, 0, 74, 142, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.strokeStyle = '#fff5bd'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 74, 142, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCoverBanner(ctx) {
+  panel(ctx, 390, 20, 690, 74, 0.94);
+  text(ctx, 'DROP HERE +28 · HOLD FAR +64', 735, 45, 27, '#ffe58a', 700, 'center');
+  text(ctx, '410 kg HEAVY — BANK THROUGH THE GATE', 735, 72, 18, '#e2f2d4', 700, 'center');
+}
+
+function drawLandingSpec(ctx) {
+  panel(ctx, 0, 666, 1280, 54, 0.94);
+  text(ctx, '12×6×5×4 = 1,440 FLIGHTS', 640, 693, 25, '#ffe58a', 700, 'center');
+}
+
+function drawLandingSpray(ctx, phase) {
+  ctx.save();
+  for (let i = 0; i < 34; i += 1) {
+    const x = 718 - (i % 12) * 14 + Math.sin(phase * 0.12 + i) * 9;
+    const rise = (i * 19 + phase * 5) % 92;
+    const y = 493 - rise;
+    const alpha = 0.78 * (1 - rise / 118);
+    ellipse(ctx, x, y, 3 + (i % 3), 5 + (i % 4), `rgba(218,255,243,${alpha})`);
+    if (i % 3 === 0) line(ctx, x + 6, y + 5, x - 2, y + 15, `rgba(176,244,229,${alpha})`, 2);
+  }
+  ellipse(ctx, 746, 500, 84, 17, 'rgba(183,246,230,.32)');
+  ctx.restore();
+}
+
 function drawDecisionBanner(ctx, first, second = '') {
   panel(ctx, 422, 22, 436, second ? 57 : 48, 0.91);
   ctx.font = '700 23px Arial, Helvetica, sans-serif';
   const fit = Math.min(23, 23 * (408 / Math.max(408, ctx.measureText(first).width)));
   text(ctx, first, 640, 43, fit, '#ffe58a', 700, 'center');
-  if (second) text(ctx, second, 640, 65, 13, '#e2f2d4', 700, 'center');
+  if (second) text(ctx, second, 640, 65, 17, '#e2f2d4', 700, 'center');
 }
 
 function drawLakeGlints(ctx, phase) {
@@ -186,25 +226,40 @@ export function drawFlightWorld(ctx, phase, plane, shot, camera = { x: 0, y: 0, 
   } else if (shot === 'drop') {
     drawTerraceApproach(ctx, phase, true);
     drawVillageAndFields(ctx, phase);
-    drawDropTarget(ctx, phase);
     drawWaterCurtain(ctx, phase);
+    drawDropTarget(ctx, phase);
     drawBallastwing(ctx, 565, 364, 1.08, -8, { prop: phase * 0.36, nosePitch: -8 });
     drawMotion(ctx, phase, plane.speed, plane.bank);
-    drawDecisionBanner(ctx, 'DROP NOW · +28 BONUS', 'WATER THE GOLDEN TERRACE  /  LIGHT CLIMB');
-  } else {
-    drawTerraceApproach(ctx, phase);
-    drawLakeApproach(ctx, phase);
+    drawDecisionBanner(ctx, 'DROP HERE · +28', 'HOLD FAR · +64  /  92 kg LIGHT — CLIMB AWAY');
+  } else if (shot === 'landing') {
+    drawTerraceApproach(ctx, phase, true);
     drawStrip(ctx, phase);
+    drawLandingSpray(ctx, phase);
+    drawBallastwing(ctx, 790, 435, 1.22, -2, { prop: phase * 0.3, nosePitch: 0 });
+    drawCloudShadow(ctx, 660, 508, 112, 13, phase);
+    panel(ctx, 290, 548, 700, 76, 0.95);
+    text(ctx, 'LANDING A · SOFT · ON SPEED', 640, 586, 30, '#ffe58a', 700, 'center');
+    drawLandingSpec(ctx);
+  } else {
+    drawTerraceApproach(ctx);
+    drawLakeApproach(ctx);
+    drawStrip(ctx, phase);
+    if (shot === 'cover') {
+      drawCoverGate(ctx, 850, 320);
+      drawLakeGlints(ctx, phase);
+      drawCloudShadow(ctx, 420, 555, 152, 16, phase);
+      ellipse(ctx, 420, 555, 152, 16, 'rgba(18,52,51,.34)');
+      drawBallastwing(ctx, 420, 365, 2.25, -25, { prop: phase * 0.4, nosePitch: -8 });
+      drawMotion(ctx, phase, plane.speed, plane.bank, true);
+      drawCoverBanner(ctx);
+      ctx.restore();
+      return;
+    }
     drawTargetRing(ctx, 858, 330, 1.18, 'TERRACE GATE · 420 m');
     drawLakeGlints(ctx, phase);
     drawCloudShadow(ctx, 690, 520, 140, 14, phase);
-    const bank = gameplay ? plane.bank : -22;
-    drawBallastwing(ctx, 500, 406, gameplay ? 1.2 : 1.48, bank, { prop: phase * 0.4, nosePitch: gameplay ? plane.pitch * 5 : -2 });
-    if (!gameplay) {
-      ellipse(ctx, 485, 480, 151, 15, 'rgba(18,52,51,.30)');
-      panel(ctx, 755, 374, 169, 34, 0.88);
-      text(ctx, 'CLEAN TURN +12', 839, 396, 16, '#f6d46e', 700, 'center');
-    }
+    const bank = plane.bank;
+    drawBallastwing(ctx, 500, 406, 1.2, bank, { prop: phase * 0.4, nosePitch: plane.pitch * 5 });
     if (plane.floatBent) {
       line(ctx, 430, 477, 464, 491, '#ef8c70', 6);
       hardLandingSmoke(ctx, 445, 488, phase, 0.9);

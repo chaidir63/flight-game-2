@@ -6,7 +6,7 @@ function arc(ctx, x, y, radius, start, end, color, width) {
 }
 
 function drawReadout(ctx, plane, wind) {
-  panel(ctx, 18, 20, 345, 82, 0.84);
+  panel(ctx, 18, 20, 345, 112, 0.84);
   const values = [
     ['ALT', Math.round(plane.altitude) + ' m', 36],
     ['SPD', Math.round(plane.speed) + ' km/h', 145],
@@ -16,12 +16,14 @@ function drawReadout(ctx, plane, wind) {
     text(ctx, label, x, 39, 13, '#a9d7ce');
     text(ctx, value, x, 70, 20, C.cream);
   }
-  text(ctx, wind.name + ' · ' + Math.round(wind.kts) + ' kt', 36, 91, 12, '#bde4cf');
+  text(ctx, 'FUEL ' + Math.round(plane.fuel) + '%', 36, 91, 13, '#a9d7ce');
+  text(ctx, 'HULL ' + Math.round(plane.hull) + '%', 145, 91, 13, plane.hullFlashUntil && plane.hullFlashUntil > performance.now() ? '#ff785f' : '#a9d7ce');
+  text(ctx, wind.name + ' · ' + Math.round(wind.kts) + ' kt', 36, 116, 12, '#bde4cf');
 }
 
 function drawTank(ctx, plane) {
-  const x = 1165, arcY = 405, r = 48;
-  panel(ctx, 1070, 282, 192, 278, 0.74);
+  const x = 1190, arcY = 398, r = 42;
+  panel(ctx, 1110, 282, 160, 278, 0.74);
   text(ctx, 'BALLAST', x, 305, 15, '#c5e1ca', 700, 'center');
   text(ctx, 'TANK MASS', x, 329, 12, '#f4d478', 700, 'center');
   const ratio = Math.max(0, Math.min(1, plane.tank.kg / (plane.tank.capacityKg || 500)));
@@ -31,8 +33,8 @@ function drawTank(ctx, plane) {
   const state = plane.tank.kg > 300 ? 'HEAVY · SINK' : plane.tank.kg <= 120 ? 'LIGHT · CLIMB' : 'BALANCED';
   text(ctx, state, x, 467, 12, plane.tank.kg > 300 ? '#f2a47b' : '#aee4aa', 700, 'center');
   drawAnnunciators(ctx, plane, x, 535);
-  ctx.fillStyle = 'rgba(226,239,210,.2)'; ctx.fillRect(1087, 490, 158, 9);
-  ctx.fillStyle = ratio > .72 ? '#e98b62' : '#e9c75e'; ctx.fillRect(1087, 490, 158 * ratio, 9);
+  ctx.fillStyle = 'rgba(226,239,210,.2)'; ctx.fillRect(1126, 490, 128, 9);
+  ctx.fillStyle = ratio > .72 ? '#e98b62' : '#e9c75e'; ctx.fillRect(1126, 490, 128 * ratio, 9);
 }
 
 function drawAnnunciators(ctx, plane, x, y) {
@@ -48,18 +50,9 @@ function drawAnnunciators(ctx, plane, x, y) {
   });
 }
 
-function drawCondition(ctx, plane) {
-  panel(ctx, 18, 633, 250, 48, 0.84);
-  text(ctx, 'FUEL', 34, 650, 12, '#a9d7ce');
-  text(ctx, Math.round(plane.fuel) + '%', 34, 668, 17, C.cream);
-  text(ctx, 'HULL', 139, 650, 12, '#a9d7ce');
-  text(ctx, Math.round(plane.hull) + '%', 139, 668, 17, plane.hullFlashUntil && plane.hullFlashUntil > performance.now() ? '#ff785f' : C.cream);
-}
-
 export function drawFlightHud(ctx, plane, wind, mission, shot = '') {
   drawReadout(ctx, plane, wind);
   drawTank(ctx, plane);
-  drawCondition(ctx, plane);
 }
 
 export function drawAttitude(ctx, plane) {

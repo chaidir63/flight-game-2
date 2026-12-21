@@ -85,8 +85,8 @@ function resetShot(name) {
   if (name === 'cover') {
     plane.tank.kg = 410;
     plane.speed = 78;
-    plane.altitude = 410;
-    plane.bank = -12;
+    plane.altitude = 180;
+    plane.bank = -25;
     plane.heading = 318;
     plane.watered = 7;
   }
@@ -106,6 +106,17 @@ function resetShot(name) {
     plane.watered = 8;
     plane.drops = 1;
     mission = terraceContracts[3];
+  }
+  if (name === 'landing') {
+    plane.tank.kg = 92;
+    plane.speed = 64;
+    plane.altitude = 0;
+    plane.bank = 0;
+    plane.heading = 270;
+    plane.landed = true;
+    plane.rollout = 1;
+    plane.landingImpact = 0.08;
+    plane.landingGrade = 'LANDING A · SOFT · ON SPEED';
   }
   if (name === 'board') {
     plane.tank.kg = 290;

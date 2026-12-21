@@ -1,5 +1,9 @@
 # BALLASTWING: Scoop Heavy, Drop Light — 1,440 Terrace Flights
 
+[![make.fun · best-flight-game-20261220-1200](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261220-1200/chaidir63/flight-game-2/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261220-1200/chaidir63/flight-game-2/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+
 A flight game about lake water becoming aircraft weight. Scoop low over the crater lake, feel the loaded plane sink and turn wide, then release water over dry terraces and climb away light. The season board shows the flight count: 12 terraces × 6 winds × 5 load plans × 4 aircraft = 1,440 flights.
 
 ## Play
@@ -10,4 +14,4 @@ Six contracts rotate by seed: irrigate, douse ember field, fill the town cistern
 
 ## Shot scenes
 
-Append `?shot=cover&seed=1`, `?shot=scoop&seed=1`, `?shot=drop&seed=1`, or `?shot=board&seed=1`. These set deterministic animated game states: loaded terrace-gate approach, low lake scoop with spray and filling ballast, light terrace drop with a water curtain, and the season/refit ledger with watered plots and landing grade. The board shows the full 12 × 6 × 5 × 4 = 1,440 flight season.
+Append `?shot=cover&seed=1`, `?shot=scoop&seed=1`, `?shot=drop&seed=1`, or `?shot=landing&seed=1`. These set deterministic animated game states: a loaded terrace-gate approach, low lake scoop with spray and filling ballast, a light terrace drop with a water curtain, and a lakeside touchdown with landing grade. The in-game season/refit board remains available with R and shows the full 12 × 6 × 5 × 4 = 1,440 flight season.
